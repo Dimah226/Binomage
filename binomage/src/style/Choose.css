@@ -52,7 +52,7 @@ section.choix-container{
     text-align: center;
 }
 
-section.choix-container svg #loop-normal {
+section.choix-container svg .loop-normal {
     fill: none;
     stroke: blue;
     stroke-width: 12;
@@ -63,8 +63,3 @@ section.choix-container svg{
     transform: translateX(-50%);
 }
 
-@media screen and (min-width: 480px) {
-    section.choix-container {
-        visibility: hidden;
-    }
-}

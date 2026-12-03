@@ -1,82 +1,69 @@
 import Svg from './svg';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import TextField from '@mui/material/TextField';
 import '../style/PlayerName.css';
 import { saveGroup } from '../api';
+import { getGroupNumber, saveGroup as saveGroupSession } from '../utils/session';
 import { useNavigate } from 'react-router-dom';
 
-function PlayerName({ handleGroupSaved }) {
-    const [playerNumber, setPlayerNumber] = useState(4);
-    const [groupNumber, setGroupNumber] = useState('');
-    const [classe, setClasse] = useState('Eco')
-    const [playerName, setPlayerName] = useState(new Array(4).fill('')); 
+const MIN_PLAYERS = 4;
+const MAX_PLAYERS = 6;
+
+function PlayerName() {
+    const [groupNumber, setGroupNumber] = useState(getGroupNumber());
+    const [classe, setClasse] = useState('Eco');
+    const [playerName, setPlayerName] = useState(new Array(MIN_PLAYERS).fill(''));
+    const [error, setError] = useState('');
+    const [saving, setSaving] = useState(false);
+    const playerNumber = playerName.length;
 
     const navigate = useNavigate();
 
-    useEffect(() => {
-        const savedGroupNumber = sessionStorage.getItem('groupNumber');
-        if (savedGroupNumber) {
-            setGroupNumber(savedGroupNumber);
-        }
-    }, []);
-
     const addPlayer = () => {
-        if (playerNumber < 6) {
-            setPlayerNumber(prev => prev + 1);
-            setPlayerName(prev => [...prev, '']);
-        }
+        if (playerNumber < MAX_PLAYERS) setPlayerName((prev) => [...prev, '']);
     };
 
     const removePlayer = () => {
-        if (playerNumber > 4) {
-            setPlayerNumber(prev => prev - 1);
-            setPlayerName(prev => prev.slice(0, -1));
-        }
+        if (playerNumber > MIN_PLAYERS) setPlayerName((prev) => prev.slice(0, -1));
     };
 
     const handleChangePlayerName = (e, index) => {
-        const newPlayerNames = [...playerName];
-        newPlayerNames[index] = e.target.value;
-        setPlayerName(newPlayerNames);
+        setPlayerName((prev) => prev.map((name, i) => (i === index ? e.target.value : name)));
     };
 
+    // Uniquement des chiffres pour le numéro de groupe
     const handleChangeGroupNumber = (e) => {
         const value = e.target.value;
-        if (!isNaN(value)) {
-            setGroupNumber(value);
-        }
+        if (/^\d{0,6}$/.test(value)) setGroupNumber(value);
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        setError('');
 
-        try {
-            sessionStorage.setItem('groupNumber', groupNumber);
-            sessionStorage.setItem("playerNumber", playerNumber);
-        } catch (error) {
-            console.error('Erreur lors de l’enregistrement dans le sessionStorage :', error);
+        const names = playerName.map((name) => name.trim());
+        if (names.some((name) => name === '')) {
+            setError("Chaque joueur doit avoir un nom.");
+            return;
+        }
+        if (new Set(names.map((name) => name.toLowerCase())).size !== names.length) {
+            setError("Deux joueurs ont le même nom.");
+            return;
         }
 
+        setSaving(true);
         try {
             // Remplace le groupe existant ayant le même numéro
-            await saveGroup({
-                groupNumber: groupNumber,
-                classe,
-                players: playerName.filter((name) => name.trim() !== ''),
-            });
-
-            handleGroupSaved();
+            await saveGroup({ groupNumber, classe, players: names });
+            saveGroupSession(groupNumber, names.length);
             navigate('/player/choose');
-        } catch (error) {
-            console.error('Erreur lors de l’enregistrement du groupe :', error);
+        } catch (err) {
+            console.error('Erreur lors de l’enregistrement du groupe :', err);
+            setError("Impossible d'enregistrer le groupe. Le serveur est-il lancé ?");
+        } finally {
+            setSaving(false);
         }
     };
-
-    const handleClasseChange = (e) => {
-        setClasse(e.target.value);
-    };
-
-
 
     return (
         <section className="player-name">
@@ -84,6 +71,7 @@ function PlayerName({ handleGroupSaved }) {
             <form onSubmit={handleSubmit}>
                 <div className="name-field">
                     <h1>Joueurs, enregistrez-vous</h1>
+                    {error && <p className="choix-error-message" role="alert">{error}</p>}
                     {Array.from({ length: playerNumber }, (_, index) => (
                         <TextField
                             key={index}
@@ -102,18 +90,19 @@ function PlayerName({ handleGroupSaved }) {
                         label="Numéro de groupe"
                         variant="outlined"
                         required
+                        inputProps={{ inputMode: 'numeric' }}
                         value={groupNumber}
                         onChange={handleChangeGroupNumber}
                     />
                     <div className="groupe-radio">
                         <div className="group-content">
                             
-                            <input type="radio" name="group1" id="Eco" value="Eco" defaultChecked onChange={handleClasseChange}/>
+                            <input type="radio" name="group1" id="Eco" value="Eco" checked={classe === 'Eco'} onChange={(e) => setClasse(e.target.value)}/>
                             <label htmlFor="Eco">Eco</label>
                         </div>
                         <div className="group-content">
                             
-                            <input type="radio" name="group1" id='Math' value="Math" onChange={handleClasseChange} />
+                            <input type="radio" name="group1" id='Math' value="Math" checked={classe === 'Math'} onChange={(e) => setClasse(e.target.value)} />
                             <label htmlFor="Math">Math</label>
                         </div>
                         
@@ -123,16 +112,20 @@ function PlayerName({ handleGroupSaved }) {
                 <div className="buttons">
                     <i
                         className="bx bxs-add-to-queue name-icon"
+                        role="button"
+                        aria-label="Ajouter un joueur"
                         onClick={addPlayer}
                         style={{ cursor: 'pointer' }}
                     ></i>
 
-                    <button type="submit" className="submit-button">
+                    <button type="submit" className="submit-button" disabled={saving}>
                         Commencer
                     </button>
 
                     <i
                         className="bx bxs-layer-minus name-icon"
+                        role="button"
+                        aria-label="Retirer un joueur"
                         onClick={removePlayer}
                         style={{ cursor: 'pointer' }}
                     ></i>

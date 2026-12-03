@@ -1,9 +1,9 @@
-import { login } from "../api";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { login } from "../api";
 import '../style/Auth.css';
 
-function Auth({ handleConnect }) {
+function Auth() {
     const navigate = useNavigate();
     const [param, setParam] = useState({ email: '', password: '' });
     const [error, setError] = useState('');
@@ -20,19 +20,14 @@ function Auth({ handleConnect }) {
         setError('');
 
         try {
-            await login(param.email, param.password);
-            handleConnect();
+            await login(param.email.trim(), param.password);
             navigate('/admin');
-        } catch (error) {
-            console.error("Erreur lors de la connexion:", error.message);
-            setError("Email ou mot de passe incorrect");
+        } catch (err) {
+            // 401 = identifiants refusés ; autre erreur = serveur injoignable
+            setError(err.status === 401 ? "Email ou mot de passe incorrect" : "Impossible de joindre le serveur");
         } finally {
             setLoading(false);
         }
-    };
-
-    const passwordIsVisible = () => {
-        setVisible((prevVisible) => !prevVisible);
     };
 
     return (
@@ -40,12 +35,13 @@ function Auth({ handleConnect }) {
             <div className="auth-container">
                 <form className="form-container" onSubmit={signIn}>
                     <h1>Veuillez vous connecter</h1>
-                    {error && <p className="error-message">{error}</p>}
+                    {error && <p className="error-message" role="alert">{error}</p>}
 
                     <div className="field email">
                         <input
                             type="email"
                             id="email"
+                            autoComplete="username"
                             value={param.email}
                             onChange={handleChange}
                             required
@@ -59,21 +55,24 @@ function Auth({ handleConnect }) {
                         <input
                             type={visible ? "text" : "password"}
                             id="password"
+                            autoComplete="current-password"
                             value={param.password}
                             onChange={handleChange}
                             required
                         />
-                        <label htmlFor="password">Password</label>
+                        <label htmlFor="password">Mot de passe</label>
                         <i
                             className={`bx icon ${visible ? 'bxs-lock-open-alt' : 'bxs-lock-alt'}`}
-                            onClick={passwordIsVisible}
+                            role="button"
+                            aria-label={visible ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                            onClick={() => setVisible((v) => !v)}
                         ></i>
                         <i className="separate"></i>
                     </div>
 
                     <div className="btn-div">
                         <button className="btn-auth" type="submit" disabled={loading}>
-                            {loading ? 'Chargement...' : 'Connecter'}
+                            {loading ? 'Chargement...' : 'Se connecter'}
                         </button>
                     </div>
                 </form>

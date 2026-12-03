@@ -6,6 +6,9 @@
     align-items: center;
     justify-content: center;
     min-height: 100vh;
+    width: 100%;
+    max-width: 480px; /* sur PC : une colonne de la largeur d'un téléphone */
+    margin: 0 auto;
     padding: 20px;
     font-family: Arial, sans-serif;
     background-color: #f7f7f7;
@@ -219,8 +222,3 @@
   gap: 20px;
 }
 
-@media screen and (min-width: 480px) {
-  .game-container {
-      visibility: hidden;
-  }
-}

@@ -25,10 +25,17 @@ La table `parrains` contient `Id` (numéro 1..N, consécutifs), `codeI` (classe 
 (sinon `image.jpg`). Pour mettre les vrais parrains, édite `server/seed.js`, supprime `data/` et relance
 `npm run seed`.
 
+## Organisation du code
+
+- `server/` : API Express, base SQLite (`db.js`), données de test (`seed.js`)
+- `src/api.js` : appels à l'API ; `src/utils/` : session, mélange, répartition des parrains
+- `src/component/` : une page par composant (Role, PlayerName, Choose, Game, Auth, Admin)
+
 ## Développement
 
 ```bash
 npm run dev     # serveur API (3001) + React avec rechargement à chaud (3000)
 npm run local   # build + serveur de production
+npm test        # tests unitaires (répartition des parrains)
 ```
 Prérequis : Node 22.5+ (utilise `node:sqlite`).

@@ -233,17 +233,17 @@ body.nav-active { overflow: hidden; }
     margin: auto;
   }
   
-  svg #plug,
-  svg #socket {
+  svg .plug,
+  svg .socket {
     fill:var(--eerie-black-1);
   }
   
-  svg #loop-normal {
+  svg .loop-normal {
     fill: none;
     stroke: blue;
     stroke-width: 12;
   }
   
-  svg #loop-offset {
+  svg .loop-offset {
     display: none;
   }

@@ -50,14 +50,14 @@ button{
     left: -50px;
 }
 
-.choix-container svg #loop-normal {
+.choix-container svg .loop-normal {
     fill: none;
     stroke: white;
     stroke-width: 12;
   }
 
-  .choix-container svg #plug,
-  .choix-container svg #socket {
+  .choix-container svg .plug,
+  .choix-container svg .socket {
     fill:skyblue;
   }
 

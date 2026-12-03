@@ -3,36 +3,30 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import '../style/Role.css';
 
+const DESTINATIONS = { player: "/player/name", admin: "/auth" };
+
 function Role() {
     const [role, setRole] = useState("player");
     const navigate = useNavigate();
 
-    const handleChange = (e) => {
-        setRole(e.target.value);
-    };
-
     const handleSubmit = (e) => {
         e.preventDefault();
-        if (role === "player") {
-            navigate("/player/name");
-        } else if (role === "Administrateur") {
-            navigate("/auth");
-        }
+        navigate(DESTINATIONS[role]);
     };
 
     return (
         <div className="choix-container">
             <Svg />
             <main>
-                <h1>Qui etes Vous?</h1>
-                <form>
+                <h1>Qui êtes-vous ?</h1>
+                <form id="role-form" onSubmit={handleSubmit}>
                     <label>
                         <input
                             type="radio"
                             name="role"
                             value="player"
                             checked={role === "player"}
-                            onChange={handleChange}
+                            onChange={(e) => setRole(e.target.value)}
                         />
                         <span className="truncate">Joueur</span>
                     </label>
@@ -40,16 +34,15 @@ function Role() {
                         <input
                             type="radio"
                             name="role"
-                            value="Administrateur"
-                            checked={role === "Administrateur"}
-                            onChange={handleChange}
+                            value="admin"
+                            checked={role === "admin"}
+                            onChange={(e) => setRole(e.target.value)}
                         />
                         <span className="truncate">Administrateur</span>
                     </label>
                     <div className="selection"></div>
-                    
                 </form>
-                <button type="submit" onClick={handleSubmit}>Valider</button>
+                <button type="submit" form="role-form">Valider</button>
             </main>
         </div>
     );

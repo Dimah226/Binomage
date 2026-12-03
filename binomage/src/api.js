@@ -1,53 +1,59 @@
-// Client de l'API locale (remplace Firebase).
-const json = async (res) => {
+// Client de l'API locale (le serveur est dans server/).
+import { getAdminToken, saveAdminToken, clearAdminToken } from "./utils/session";
+
+const request = async (url, options = {}) => {
+  const res = await fetch(url, options);
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error((await res.json().catch(() => ({}))).error || `Erreur ${res.status}`);
+    const err = new Error(data.error || `Erreur ${res.status}`);
     err.status = res.status;
     throw err;
   }
-  return res.json();
+  return data;
 };
 
-const adminHeaders = () => ({ Authorization: `Bearer ${sessionStorage.getItem("adminToken") || ""}` });
+const sendJson = (method, body) => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
 
-export const login = (email, password) =>
-  fetch("/api/login", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  })
-    .then(json)
-    .then(({ token }) => sessionStorage.setItem("adminToken", token));
+const adminHeaders = () => ({ Authorization: `Bearer ${getAdminToken()}` });
 
-export const getParrains = () => fetch("/api/parrains").then(json);
+export const login = async (email, password) => {
+  const { token } = await request("/api/login", sendJson("POST", { email, password }));
+  saveAdminToken(token);
+};
 
-export const getGroup = (groupNumber) => fetch(`/api/groups/${encodeURIComponent(groupNumber)}`).then(json);
+export const getParrains = () => request("/api/parrains");
 
-export const saveGroup = (group) =>
-  fetch("/api/groups", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(group),
-  }).then(json);
+export const getGroup = (groupNumber) => request(`/api/groups/${encodeURIComponent(groupNumber)}`);
+
+export const saveGroup = (group) => request("/api/groups", sendJson("PUT", group));
 
 export const saveResultat = (IdParrain, nFilleule) =>
-  fetch("/api/resultats", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ IdParrain, nFilleule }),
-  }).then(json);
+  request("/api/resultats", sendJson("POST", { IdParrain, nFilleule }));
 
-export const clearResultats = () => fetch("/api/admin/resultats", { method: "DELETE", headers: adminHeaders() }).then(json);
+export const clearResultats = () => request("/api/admin/resultats", { method: "DELETE", headers: adminHeaders() });
 
-export const clearGroups = () => fetch("/api/admin/groups", { method: "DELETE", headers: adminHeaders() }).then(json);
+export const clearGroups = () => request("/api/admin/groups", { method: "DELETE", headers: adminHeaders() });
 
-// Flux temps réel pour la page admin ; renvoie une fonction pour se désabonner.
-export const subscribeAdmin = (onData, onError) => {
-  const es = new EventSource(`/api/admin/stream?token=${encodeURIComponent(sessionStorage.getItem("adminToken") || "")}`);
+// Flux temps réel pour la page admin. EventSource se reconnecte seul après une coupure ;
+// si le serveur répond 401 (session expirée, serveur redémarré), on appelle onAuthLost.
+// Renvoie une fonction pour se désabonner.
+export const subscribeAdmin = (onData, onAuthLost) => {
+  const es = new EventSource(`/api/admin/stream?token=${encodeURIComponent(getAdminToken())}`);
   es.onmessage = (e) => onData(JSON.parse(e.data));
-  es.onerror = () => {
-    es.close();
-    onError();
+  es.onerror = async () => {
+    try {
+      await request("/api/admin/ping", { headers: adminHeaders() });
+    } catch (err) {
+      if (err.status === 401) {
+        es.close();
+        clearAdminToken();
+        onAuthLost();
+      }
+    }
   };
   return () => es.close();
 };

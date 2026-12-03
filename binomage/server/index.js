@@ -10,7 +10,7 @@ const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@binomage.local";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin";
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "20kb" }));
 
 // ---------- Auth admin (jetons en mémoire) ----------
 const tokens = new Set();
@@ -48,6 +48,8 @@ const broadcast = () => {
   clients.forEach((c) => c.write(data));
 };
 
+app.get("/api/admin/ping", requireAdmin, (req, res) => res.json({ ok: true }));
+
 app.get("/api/admin/stream", requireAdmin, (req, res) => {
   res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
   res.flushHeaders();
@@ -72,18 +74,29 @@ app.get("/api/parrains", (req, res) => res.json(store.getParrains()));
 
 app.get("/api/groups/:groupNumber", (req, res) => res.json(store.getGroup(req.params.groupNumber)));
 
+const CLASSES = ["Eco", "Math"];
+const MAX_PLAYERS = 6;
+const clean = (v, max = 60) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
 app.put("/api/groups", (req, res) => {
   const { groupNumber, classe, players } = req.body || {};
-  if (!groupNumber || !Array.isArray(players)) return res.status(400).json({ error: "Données invalides" });
-  store.upsertGroup({ groupNumber: String(groupNumber), classe, players: players.map(String) });
+  const number = clean(String(groupNumber ?? ""), 6);
+  const names = Array.isArray(players) ? players.map((p) => clean(p)).filter(Boolean) : [];
+  if (!/^\d+$/.test(number) || !CLASSES.includes(classe) || names.length === 0 || names.length > MAX_PLAYERS) {
+    return res.status(400).json({ error: "Données invalides" });
+  }
+  store.upsertGroup({ groupNumber: number, classe, players: names });
   broadcast();
   res.json({ ok: true });
 });
 
 app.post("/api/resultats", (req, res) => {
-  const { IdParrain, nFilleule } = req.body || {};
-  if (!IdParrain || !nFilleule) return res.status(400).json({ error: "Données invalides" });
-  store.upsertResultat({ IdParrain: String(IdParrain), nFilleule: String(nFilleule) });
+  const IdParrain = clean(String(req.body?.IdParrain ?? ""));
+  const nFilleule = clean(req.body?.nFilleule);
+  if (!IdParrain || !nFilleule || !store.getParrains().some((p) => p.Id === IdParrain)) {
+    return res.status(400).json({ error: "Données invalides" });
+  }
+  store.upsertResultat({ IdParrain, nFilleule });
   broadcast();
   res.json({ ok: true });
 });
@@ -94,12 +107,24 @@ app.use("/api", (req, res) => res.status(404).json({ error: "Introuvable" }));
 const buildDir = path.join(__dirname, "..", "build");
 if (fs.existsSync(buildDir)) {
   app.use(express.static(buildDir));
-  app.use((req, res) => res.sendFile(path.join(buildDir, "index.html")));
+  // Un fichier manquant (ex. photo) doit être un vrai 404, pas la page d'accueil du site
+  app.use((req, res) =>
+    path.extname(req.path) ? res.sendStatus(404) : res.sendFile(path.join(buildDir, "index.html"))
+  );
 } else {
   app.use((req, res) =>
     res.status(503).send("Le site n'est pas encore construit : lance `npm run build` (ou ./lancer.sh).")
   );
 }
+
+// Erreurs (JSON invalide, etc.) : réponse JSON propre au lieu d'une page d'erreur HTML
+app.use((err, req, res, next) => {
+  if (err.type === "entity.parse.failed" || err.type === "entity.too.large") {
+    return res.status(400).json({ error: "Requête invalide" });
+  }
+  console.error(err);
+  res.status(500).json({ error: "Erreur serveur" });
+});
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Binomage tourne sur http://localhost:${PORT}`);
