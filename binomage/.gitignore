@@ -67,3 +67,8 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+# Local
+/data/
+/build/
+/Binomage.desktop

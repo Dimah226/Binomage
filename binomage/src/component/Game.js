@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { db } from '../config/firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import { doc, setDoc, updateDoc } from 'firebase/firestore';
+import { getParrains, getGroup, saveResultat } from '../api';
 import logo from '../images/logo.png';
 import '../style/Game.css';
 import Svg from "./svg";
@@ -58,32 +56,26 @@ const Game = () => {
   const fetchPlayers = async () => {
     try {
       setLoading(true);
-      const playerGroupRef = collection(db, 'playerGroups');
-      const q = query(playerGroupRef, where('groupNumber', '==', groupNumber));
-      const querySnapshot = await getDocs(q);
+      const group = await getGroup(groupNumber);
 
       const parrainIdsString = sessionStorage.getItem('parrainIds');
       const parrainList = parrainIdsString ? JSON.parse(parrainIdsString) : [];
 
       if (parrainList.length > 0) {
-        const parrainRef = collection(db, 'Parrain');
-        const parrainsSnapshot = await getDocs(parrainRef);
+        const tous = await getParrains();
 
         const parrains = [];
         const etrangers = [];
-        parrainsSnapshot.forEach((doc) => {
-          if (parrainList.includes(doc.id)) {
-            parrains.push({ Id: doc.id, ...doc.data() });
+        tous.forEach((p) => {
+          if (parrainList.includes(p.id)) {
+            parrains.push(p);
           } else {
-            etrangers.push({ Id: doc.id, ...doc.data() });
+            etrangers.push(p);
           }
         });
 
         setParrains(parrains);
-        querySnapshot.forEach((doc) => {
-          const data = doc.data();
-          setPlayers(data.players);
-        });
+        if (group) setPlayers(group.players);
         initializeGame(parrains, etrangers);
       } else {
         console.error('Aucun parrain trouvé, parrainIds est vide.');
@@ -113,7 +105,7 @@ const Game = () => {
 
       if (parrain.length > 0) {
         const parrainId = parrain[0].Id;
-        updateResultatsFirestore(db, parrainId, players[currentPlayerIndex]);
+        updateResultats(parrainId, players[currentPlayerIndex]);
       }
 
       setPlayers((prevPlayers) => {
@@ -174,24 +166,11 @@ const Game = () => {
     });
   };
 
-  const updateResultatsFirestore = async (db, parrainId, filleule) => {
+  const updateResultats = async (parrainId, filleule) => {
     try {
-      const resultatsRef = collection(db, "Resultat");
-      const querySnapshot = await getDocs(resultatsRef);
-
-      const existingDoc = querySnapshot.docs
-        .map((doc) => ({ id: doc.id, ...doc.data() }))
-        .filter((doc) => doc.IdParrain === parrainId);
-
-      if (existingDoc.length > 0) {
-        const docRef = doc(resultatsRef, existingDoc[0].id);
-        await updateDoc(docRef, { nFilleule: filleule });
-      } else {
-        const newDoc = { IdParrain: parrainId, nFilleule: filleule };
-        await setDoc(doc(resultatsRef), newDoc);
-      }
+      await saveResultat(parrainId, filleule);
     } catch (error) {
-      console.error("Erreur lors de la mise à jour de Firestore:", error);
+      console.error("Erreur lors de l'enregistrement du résultat :", error);
     }
   };
 

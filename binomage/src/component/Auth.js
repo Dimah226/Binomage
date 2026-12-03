@@ -1,7 +1,6 @@
-import { auth } from "../config/firebase";
+import { login } from "../api";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { signInWithEmailAndPassword } from "firebase/auth";
 import '../style/Auth.css';
 
 function Auth({ handleConnect }) {
@@ -21,7 +20,7 @@ function Auth({ handleConnect }) {
         setError('');
 
         try {
-            await signInWithEmailAndPassword(auth, param.email, param.password);
+            await login(param.email, param.password);
             handleConnect();
             navigate('/admin');
         } catch (error) {

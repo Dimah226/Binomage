@@ -2,8 +2,7 @@ import BinoResult from "./BinoResult";
 import Svg from "./svg";
 import '../style/Admin.css';
 import { useState, useEffect } from 'react';
-import { db } from '../config/firebase';
-import { collection, onSnapshot, getDocs, deleteDoc, doc } from "firebase/firestore";
+import { subscribeAdmin, clearResultats, clearGroups } from '../api';
 import Fab from '@mui/material/Fab';
 
 function Admin() {
@@ -15,91 +14,43 @@ function Admin() {
     const [repartResults, setRepartResults] = useState([]); // État pour stocker les résultats
 
     useEffect(() => {
-        const unsubscribeBinos = onSnapshot(
-            collection(db, "Resultat"),
-            (binosSnapshot) => {
-                const binosList = binosSnapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                }));
-
-                const unsubscribeParrains = onSnapshot(
-                    collection(db, "Parrain"),
-                    (parrainsSnapshot) => {
-                        const parrainsList = parrainsSnapshot.docs.map(doc => ({
-                            id: doc.id,
-                            ...doc.data()
-                        }));
-
-                        const unsubscribeGroups = onSnapshot(
-                            collection(db, "playerGroups"),
-                            (groupsSnapshot) => {
-                                const groupsList = groupsSnapshot.docs.map(doc => ({
-                                    id: doc.id,
-                                    ...doc.data()
-                                }));
-
-                                const parrainsMap = parrainsList.reduce((acc, parrain) => {
-                                    acc[parrain.Id] = parrain;
-                                    return acc;
-                                }, {});
-                                const combinedData = binosList.map(bino => ({
-                                    ...bino,
-                                    parrain: parrainsMap[bino.IdParrain] || null
-                                }));
-
-                                setBinos(combinedData);
-                                setParrains(parrainsList);
-                                setGroups(groupsList);
-                                setLoading(false);
-                            },
-                            (err) => setError("Erreur lors de la récupération des groupes")
-                        );
-
-                        return () => unsubscribeGroups();
-                    },
-                    (err) => setError("Erreur lors de la récupération des parrains")
-                );
-
-                return () => unsubscribeParrains();
+        // Flux temps réel depuis le serveur local
+        return subscribeAdmin(
+            ({ binos, parrains, groups }) => {
+                const parrainsMap = parrains.reduce((acc, parrain) => {
+                    acc[parrain.Id] = parrain;
+                    return acc;
+                }, {});
+                setBinos(binos.map(bino => ({ ...bino, parrain: parrainsMap[bino.IdParrain] || null })));
+                setParrains(parrains);
+                setGroups(groups);
+                setLoading(false);
             },
-            (err) => setError("Erreur lors de la récupération des binos")
+            () => setError("Connexion au serveur perdue ou session expirée. Reconnectez-vous via /auth.")
         );
-
-        return () => unsubscribeBinos();
     }, []);
 
-    if (loading) {
-        return <div>Chargement...</div>; 
+    if (error) {
+        return <div>{error}</div>;
     }
 
-    if (error) {
-        return <div>{error}</div>; 
+    if (loading) {
+        return <div>Chargement...</div>;
     }
 
     const handleDel = async () => {
         try {
-            const resultatsRef = collection(db, 'Resultat');
-            const querySnapshot = await getDocs(resultatsRef);
-
-            querySnapshot.forEach(async (document) => {
-                await deleteDoc(doc(resultatsRef, document.id));
-            });
+            await clearResultats();
         } catch (error) {
-            console.error("Erreur lors de la suppression des documents :", error);
+            console.error("Erreur lors de la suppression des résultats :", error);
         }
     };
 
     const handleDelGroup = async () => {
         try {
-            const playerGroupRef = collection(db, 'playerGroups');
-            const querySnapshot = await getDocs(playerGroupRef);
-
-            querySnapshot.forEach(async (document) => {
-                await deleteDoc(doc(playerGroupRef, document.id));
-            });
+            await clearGroups();
         } catch (error) {
-            console.error("Erreur lors de la suppression des documents :", error);
+            console.error("Erreur lors de la suppression des groupes :", error);
         }
     };
 

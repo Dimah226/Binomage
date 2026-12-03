@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { db } from '../config/firebase';
-import { collection, getDocs } from "firebase/firestore";
+import { getParrains } from '../api';
 import { useNavigate } from 'react-router-dom';
 import Fab from '@mui/material/Fab';
 import '../style/Choose.css';
@@ -17,12 +16,7 @@ function Choose({ handleStored }) {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const parrainsSnapshot = await getDocs(collection(db, "Parrain"));
-                const parrainsList = parrainsSnapshot.docs.map(doc => ({
-                    id: doc.id,
-                    ...doc.data()
-                }));
-                setParrain(parrainsList);
+                setParrain(await getParrains());
             } catch (error) {
                 console.error("Erreur lors de la récupération des données :", error);
             }

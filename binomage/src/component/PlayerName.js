@@ -2,8 +2,7 @@ import Svg from './svg';
 import { useState, useEffect } from 'react';
 import TextField from '@mui/material/TextField';
 import '../style/PlayerName.css';
-import { db } from '../config/firebase';
-import { collection, query, where, getDocs, addDoc, deleteDoc } from 'firebase/firestore';
+import { saveGroup } from '../api';
 import { useNavigate } from 'react-router-dom';
 
 function PlayerName({ handleGroupSaved }) {
@@ -58,17 +57,9 @@ function PlayerName({ handleGroupSaved }) {
             console.error('Erreur lors de l’enregistrement dans le sessionStorage :', error);
         }
 
-        const playerGroupRef = collection(db, 'playerGroups');
-        const q = query(playerGroupRef, where('groupNumber', '==', groupNumber));
-
         try {
-            const existingGroupSnapshot = await getDocs(q);
-            if (!existingGroupSnapshot.empty) {
-                const deletePromises = existingGroupSnapshot.docs.map(doc => deleteDoc(doc.ref));
-                await Promise.all(deletePromises);
-            }
-
-            await addDoc(playerGroupRef, {
+            // Remplace le groupe existant ayant le même numéro
+            await saveGroup({
                 groupNumber: groupNumber,
                 classe,
                 players: playerName.filter((name) => name.trim() !== ''),

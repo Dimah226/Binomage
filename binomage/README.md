@@ -1,70 +1,34 @@
-# Getting Started with Create React App
+# Binomage (version 100 % locale)
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Jeu de cartes à retourner qui attribue un parrain/une marraine. Plus de Firebase :
+ton PC sert le site **et** la base de données (SQLite, fichier `data/binomage.db`).
 
-## Available Scripts
+## Lancer
 
-In the project directory, you can run:
+```bash
+./lancer.sh        # ou double-clic sur Binomage.desktop
+```
 
-### `npm start`
+Le script installe, construit le site et crée des parrains de test au premier lancement,
+puis ouvre `http://localhost:3001`. Les autres appareils du même Wi-Fi/réseau jouent via
+`http://<ip-du-pc>:3001` (l'adresse est affichée au lancement).
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Admin
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Page `/auth`. Par défaut : `admin@binomage.local` / `admin`.
+Pour changer : `ADMIN_EMAIL=... ADMIN_PASSWORD=... ./lancer.sh`.
 
-### `npm test`
+## Parrains
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+La table `parrains` contient `Id` (numéro 1..N, consécutifs), `codeI` (classe d'icône boxicons),
+`Nom_Prenoms`, `Contact`, `Chambre`, `sexe` (H/F), `classe` (Eco/Math). Photos : `public/images/<Id>.jpg`
+(sinon `image.jpg`). Pour mettre les vrais parrains, édite `server/seed.js`, supprime `data/` et relance
+`npm run seed`.
 
-### `npm run build`
+## Développement
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```bash
+npm run dev     # serveur API (3001) + React avec rechargement à chaud (3000)
+npm run local   # build + serveur de production
+```
+Prérequis : Node 22.5+ (utilise `node:sqlite`).
