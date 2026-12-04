@@ -3,26 +3,24 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@emotion/react": "^11.13.3",
-    "@emotion/styled": "^11.13.0",
     "@fontsource/nunito": "^5.3.0",
-    "@mui/material": "^6.1.7",
     "boxicons": "^2.1.4",
     "express": "^5.3.0",
+    "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.0",
-    "react-scripts": "5.0.1"
+    "react-router-dom": "^7.18.7"
   },
   "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
-    "test": "react-scripts test --watchAll=false",
-    "eject": "react-scripts eject",
+    "test": "node --test server/table-game.test.cjs",
+    "test:tables": "npm test",
     "server": "node server/index.js",
     "seed": "node server/seed.js",
     "dev": "concurrently -k \"npm:server\" \"npm:start\"",
-    "local": "npm run build && node server/index.js"
+    "local": "npm run build && node server/index.js",
+    "test:server": "npm test"
   },
   "eslintConfig": {
     "extends": [
@@ -43,11 +41,12 @@
     ]
   },
   "devDependencies": {
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "react-scripts": "5.0.1"
   },
   "proxy": "http://localhost:3001",
-  "description": "Jeu de cartes Binomage : attribution de parrains/marraines, 100 % local",
+  "description": "Jeu de cartes multijoueur pour les soirées de parrainage ISE-Prépas",
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.13.0"
   }
 }
