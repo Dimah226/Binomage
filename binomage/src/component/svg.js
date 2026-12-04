@@ -2,13 +2,14 @@ import { useId } from "react";
 
 // Logo animé (prise qui parcourt une boucle). Les id sont uniques par instance
 // pour éviter les doublons quand plusieurs logos sont sur la même page.
-function Svg() {
+function Svg({ className = "loop-svg" }) {
   const uid = useId().replace(/:/g, "");
   const normalId = `loop-normal-${uid}`;
   const offsetId = `loop-offset-${uid}`;
 
   return (
     <svg
+      className={className}
       width="240px"
       height="120px"
       viewBox="0 0 240 120"

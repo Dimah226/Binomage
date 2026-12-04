@@ -1,0 +1,8 @@
+[
+  { "id": "hibou", "label": "Hibou" },
+  { "id": "renard", "label": "Renard" },
+  { "id": "axolotl", "label": "Axolotl" },
+  { "id": "corbeau", "label": "Corbeau" },
+  { "id": "gecko", "label": "Gecko" },
+  { "id": "robot", "label": "Robot" }
+]

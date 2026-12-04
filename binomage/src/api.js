@@ -57,3 +57,32 @@ export const subscribeAdmin = (onData, onAuthLost) => {
   };
   return () => es.close();
 };
+
+// --- Gestion des parrains (page admin) ---
+const adminJson = (method, body) => {
+  const o = sendJson(method, body);
+  return { ...o, headers: { ...o.headers, ...adminHeaders() } };
+};
+
+export const importParrains = (mode, rows) => request("/api/admin/parrains/import", adminJson("POST", { mode, rows }));
+
+export const updateParrain = (id, row) => request(`/api/admin/parrains/${encodeURIComponent(id)}`, adminJson("PUT", row));
+
+export const deleteParrain = (id) =>
+  request(`/api/admin/parrains/${encodeURIComponent(id)}`, { method: "DELETE", headers: adminHeaders() });
+
+export const uploadPhoto = (id, blob) =>
+  request(`/api/admin/parrains/${encodeURIComponent(id)}/photo`, {
+    method: "PUT",
+    headers: { "Content-Type": "image/jpeg", ...adminHeaders() },
+    body: blob,
+  });
+
+export const removePhoto = (id) =>
+  request(`/api/admin/parrains/${encodeURIComponent(id)}/photo`, { method: "DELETE", headers: adminHeaders() });
+
+export const launchClassic = () => request("/api/admin/classic/launch", { method: "POST", headers: adminHeaders() });
+
+export const getActiveGame = () => request("/api/game");
+
+export const setActiveGame = (game) => request("/api/admin/game", { ...sendJson("PUT", { game }), headers: { "Content-Type": "application/json", ...adminHeaders() } });
